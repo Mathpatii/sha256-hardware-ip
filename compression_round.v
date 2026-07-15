@@ -50,39 +50,25 @@ wire [31:0] T2;
 
 // Σ0(a)
 assign SIGMA0 =
-        rotr32(a, 2) ^
-        rotr32(a,13) ^
-        rotr32(a,22);
+        rotr32(a, 2) ^ rotr32(a,13) ^ rotr32(a,22);
 
 // Σ1(e)
 assign SIGMA1 =
-        rotr32(e, 6) ^
-        rotr32(e,11) ^
-        rotr32(e,25);
+        rotr32(e, 6) ^ rotr32(e,11) ^rotr32(e,25);
 
 // Ch(e,f,g)
 assign CH =
-        (e & f) ^
-        (~e & g);
+        (e & f) ^ (~e & g);
 
 // Maj(a,b,c)
 assign MAJ =
-        (a & b) ^
-        (a & c) ^
-        (b & c);
+        (a & b) ^ (a & c) ^ (b & c);
 
 
 
-assign T1 =
-        h +
-        SIGMA1 +
-        CH +
-        K +
-        W;
+assign T1 = h + SIGMA1 + CH + K + W;
 
-assign T2 =
-        SIGMA0 +
-        MAJ;
+assign T2 =SIGMA0 + MAJ;
 
 
 assign new_a = T1 + T2;
