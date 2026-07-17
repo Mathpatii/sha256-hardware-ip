@@ -1,0 +1,19 @@
+# Icarus Verilog
+*.out
+*.vcd
+
+# Vivado
+*.jou
+*.log
+*.str
+*.cache
+*.runs
+*.sim
+*.gen
+*.Xil
+
+# VS Code
+.vscode/
+
+# Windows
+Thumbs.db
