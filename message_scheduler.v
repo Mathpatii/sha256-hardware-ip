@@ -9,7 +9,7 @@ module message_scheduler(
     input  wire [5:0]   round,
     input  wire [511:0] block,
 
-    output reg  [31:0]  W_current,
+    output wire  [31:0]  W_current,
     output reg          done
 
 );
@@ -64,7 +64,7 @@ begin
         state      <= IDLE;
         gen_index  <= 6'd16;
         done       <= 1'b0;
-        W_current  <= 32'd0;
+    
 
         for(i=0;i<64;i=i+1)
             W[i] <= 32'd0;
@@ -137,7 +137,6 @@ begin
         READY:
         begin
 
-            W_current <= W[round];
 
             if(start)
             begin
@@ -155,5 +154,6 @@ begin
     end
 
 end
+assign W_current = W[round];
 
 endmodule
