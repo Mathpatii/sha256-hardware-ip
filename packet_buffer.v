@@ -8,14 +8,15 @@ module packet_buffer(
     input  wire [7:0]   rx_data,
     input  wire         rx_valid,
 
-    output reg [511:0]  block,
+    // 256-bit packet (32 bytes) — matches hmac_top's `packet` input.
+    output reg [255:0]  packet,
     output reg          start
 
 );
-    // Packet Memory
+    // Packet Memory (32 bytes = 256 bits)
 
-    reg [7:0] packet_mem [0:63];
-    reg [5:0] byte_count;
+    reg [7:0] packet_mem [0:31];
+    reg [4:0] byte_count;   // 0..31
 
     integer i;
 
@@ -46,18 +47,18 @@ module packet_buffer(
     assign rx_valid_pulse = rx_valid_sync1 & ~rx_valid_sync2;
 
     // Packet Assembly
-   
+
     always @(posedge clk or posedge rst)
     begin
 
         if (rst)
         begin
 
-            byte_count <= 6'd0;
-            block      <= 512'd0;
+            byte_count <= 5'd0;
+            packet     <= 256'd0;
             start      <= 1'b0;
 
-            for(i=0;i<64;i=i+1)
+            for(i=0;i<32;i=i+1)
                 packet_mem[i] <= 8'd0;
 
         end
@@ -71,17 +72,17 @@ module packet_buffer(
 
                 packet_mem[byte_count] <= rx_data;
 
-                if(byte_count == 6'd63)
+                if(byte_count == 5'd31)
                 begin
 
-                    for(i=0;i<63;i=i+1)
-                        block[511-(i*8)-:8] <= packet_mem[i];
+                    for(i=0;i<31;i=i+1)
+                        packet[255-(i*8)-:8] <= packet_mem[i];
 
-                    block[7:0] <= rx_data;
+                    packet[7:0] <= rx_data;
 
                     start <= 1'b1;
 
-                    byte_count <= 6'd0;
+                    byte_count <= 5'd0;
 
                 end
                 else

@@ -1,5 +1,3 @@
-`timescale 1ns / 1ps
-
 module controller_fsm(
 
     input  wire       clk,

@@ -7,6 +7,11 @@ module sha256_top(
     input  wire         start,
     input  wire [511:0] block,
 
+    // 0 = new SHA message  -> load standard SHA-256 IV (H0..H7 ROM)
+    // 1 = chained block    -> load supplied previous hash state instead
+    input  wire         chain_load,
+    input  wire [255:0] chain_state,
+
     output reg  [255:0] digest,
     output wire         done
 
@@ -32,7 +37,7 @@ wire        scheduler_done;
 
 wire [31:0] K;
 
-// Initial Hash Values
+// Initial Hash Values (standard IV, block 0 of a new message)
 
 wire [31:0] H0_init;
 wire [31:0] H1_init;
@@ -42,6 +47,28 @@ wire [31:0] H4_init;
 wire [31:0] H5_init;
 wire [31:0] H6_init;
 wire [31:0] H7_init;
+
+// Selected Hash State (standard IV, or chained state from previous block)
+// This is what hash_registers is loaded with AND what gets fed forward
+// into the final H(i) = H(i-1) + compression_result addition.
+
+wire [31:0] H0_sel;
+wire [31:0] H1_sel;
+wire [31:0] H2_sel;
+wire [31:0] H3_sel;
+wire [31:0] H4_sel;
+wire [31:0] H5_sel;
+wire [31:0] H6_sel;
+wire [31:0] H7_sel;
+
+assign H0_sel = chain_load ? chain_state[255:224] : H0_init;
+assign H1_sel = chain_load ? chain_state[223:192] : H1_init;
+assign H2_sel = chain_load ? chain_state[191:160] : H2_init;
+assign H3_sel = chain_load ? chain_state[159:128] : H3_init;
+assign H4_sel = chain_load ? chain_state[127:96]  : H4_init;
+assign H5_sel = chain_load ? chain_state[95:64]   : H5_init;
+assign H6_sel = chain_load ? chain_state[63:32]   : H6_init;
+assign H7_sel = chain_load ? chain_state[31:0]    : H7_init;
 
 // Working Registers
 
@@ -77,15 +104,18 @@ wire [31:0] H6_final;
 wire [31:0] H7_final;
 
 // Final Hash Computation
+// H(i) = H(i-1) + compression_working_state
+// H(i-1) is H_sel: either the standard IV (new message) or the
+// caller-supplied chain_state (continuation of a previous block).
 
-assign H0_final = H0_init + a;
-assign H1_final = H1_init + b;
-assign H2_final = H2_init + c;
-assign H3_final = H3_init + d;
-assign H4_final = H4_init + e;
-assign H5_final = H5_init + f;
-assign H6_final = H6_init + g;
-assign H7_final = H7_init + h;
+assign H0_final = H0_sel + a;
+assign H1_final = H1_sel + b;
+assign H2_final = H2_sel + c;
+assign H3_final = H3_sel + d;
+assign H4_final = H4_sel + e;
+assign H5_final = H5_sel + f;
+assign H6_final = H6_sel + g;
+assign H7_final = H7_sel + h;
 
 // Output
 
@@ -158,6 +188,10 @@ compression_round u_compression_round(
 );
 
 // Working Register Bank
+// NOTE: load path now uses H*_sel (standard IV or chained state),
+// not H*_init directly, so a chained block starts compression from
+// the previous block's hash state instead of always restarting at
+// the SHA-256 IV.
 
 hash_registers u_hash_registers(
 
@@ -167,14 +201,14 @@ hash_registers u_hash_registers(
     .load(load_hash),
     .update(hash_update),
 
-    .H0_in(H0_init),
-    .H1_in(H1_init),
-    .H2_in(H2_init),
-    .H3_in(H3_init),
-    .H4_in(H4_init),
-    .H5_in(H5_init),
-    .H6_in(H6_init),
-    .H7_in(H7_init),
+    .H0_in(H0_sel),
+    .H1_in(H1_sel),
+    .H2_in(H2_sel),
+    .H3_in(H3_sel),
+    .H4_in(H4_sel),
+    .H5_in(H5_sel),
+    .H6_in(H6_sel),
+    .H7_in(H7_sel),
 
     .new_a(new_a),
     .new_b(new_b),

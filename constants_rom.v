@@ -1,5 +1,3 @@
-`timescale 1ns / 1ps
-
 module constants_rom (
 
     input  wire [5:0]  round,

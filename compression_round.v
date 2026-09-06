@@ -1,4 +1,3 @@
-
 module compression_round(
 
     input  wire [31:0] a,
